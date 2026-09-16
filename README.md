@@ -51,6 +51,161 @@ way to manage it. These are the tools/programs and systems I am running and have
 | **Linux Administration** | systemd, journalctl |
 | **Storage** | NAS with custom Web UI, terminal/CLI administration |
 
-## Network Architecture:
+## Network Architecture
+
+The network is designed around a simple principle: **the VM infrastructure should remain isolated from the main household LAN, while selected services should still be accessible when needed.**
+
+The ISP-provided router (`Sercomm H-500s`) does not provide native support for the subnetting and VLAN configuration I wanted. Instead, I use a dedicated virtual machine called **`VPN-gateway`** as the routing point between the physical LAN, the WireGuard network, and the private VM network.
+
+The three networks are:
+
+* **`192.168.0.0/24` — Main LAN:** The network managed by the ISP router. Consumer devices such as PCs, phones, laptops, consoles, and other household devices receive addresses here.
+* **`10.0.0.0/24` — WireGuard network:** The private network used by WireGuard clients for remote access to the homelab and home network.
+* **`10.0.100.0/26` — VM network:** A private network dedicated to the hypervisor and virtual machines. This network is not directly exposed to the ISP router or the main LAN.
+
+### The VPN Gateway
+
+The central component is the **`VPN-gateway`** VM. It has connectivity to all three networks:
+
+| Network    |         Gateway IP | Purpose                            |
+| ---------- | -----------------: | ---------------------------------- |
+| Main LAN   | `192.168.0.200/24` | Entry point from the physical LAN  |
+| WireGuard  |      `10.0.0.1/24` | Entry point for remote VPN clients |
+| VM network |    `10.0.100.1/26` | Gateway for the virtual machines   |
+
+This makes `VPN-gateway` the only component that directly connects the three networks.
+
+For example, my workstation currently has the address `192.168.0.100`. From that machine, attempting to directly access a VM such as `10.0.100.3` does not work because the workstation has no route to the `10.0.100.0/26` network. The ISP router is also unaware of this network and therefore cannot route traffic to it.
+
+This provides a degree of isolation even without an explicit firewall policy: **LAN devices cannot directly initiate connections to the VM network because there is no route to it.**
+
+A dedicated firewall policy would still be a valuable addition, however, because routing-based isolation and firewall-based access control serve different purposes. Routing determines where traffic can go, while firewall rules can explicitly define which traffic is permitted between networks.
+
+### Management Access
+
+Management traffic is intentionally performed through the `VPN-gateway`.
+
+For local administration, I first connect to:
+
+```text
+192.168.0.200
+```
+
+using SSH. Once connected to the `VPN-gateway`, I can access the VM network through its `10.0.100.1` interface:
+
+```text
+VPN-gateway
+    │
+    ├── 10.0.100.1
+    │      ├── VM 10.0.100.2
+    │      ├── NAS VM 10.0.100.3
+    │      └── Physical server 10.0.100.62
+    │
+    └── ...
+```
+
+The same principle applies when I am outside the home network. I first connect to the WireGuard network, where the gateway is reachable at:
+
+```text
+10.0.0.1
+```
+
+From there, the gateway provides access to the VM network.
+
+This means that the physical server does not need an address on the main LAN. Its management interface is instead located on the private VM network at:
+
+```text
+10.0.100.62/26
+```
+
+As a result, SSH management follows a deliberate path:
+
+```text
+Local:
+
+192.168.0.100
+      │
+      ▼
+192.168.0.200
+ VPN-gateway
+      │
+      ▼
+10.0.100.62
+Physical server
+
+
+Remote:
+
+WireGuard client
+      │
+      ▼
+10.0.0.1
+ VPN-gateway
+      │
+      ▼
+10.0.100.62
+Physical server
+```
+
+### Service Access
+
+Management access is not the only requirement. Some services running inside the isolated VM network need to be usable by devices on the main LAN or by remote WireGuard clients.
+
+For example, the NAS is hosted on:
+
+```text
+10.0.100.3
+```
+
+and its web interface is listening on:
+
+```text
+10.0.100.3:8080
+```
+
+Because ordinary LAN devices cannot directly route to `10.0.100.3`, I expose only the required service through the `VPN-gateway`.
+
+In this case, `socat` listens on port `80` on the gateway and forwards connections to the NAS:
+
+```text
+192.168.0.100
+      │
+      │ HTTP :80
+      ▼
+192.168.0.200:80
+      │
+      │ socat
+      ▼
+10.0.100.3:8080
+      │
+      ▼
+     NAS
+```
+
+The same gateway can also expose the service to the WireGuard network:
+
+```text
+10.0.0.x
+   │
+   │ HTTP :80
+   ▼
+10.0.0.1:80
+   │
+   │ socat
+   ▼
+10.0.100.3:8080
+   │
+   ▼
+  NAS
+```
+
+This approach allows me to keep the VM network isolated while selectively exposing individual services through the `VPN-gateway`.
+
+Importantly, the VM itself is not placed directly on the main LAN. Instead, **the gateway acts as the controlled entry point for services that need to be accessible.**
+
+This gives the network two distinct access mechanisms:
+
+1. **Management access:** SSH into `VPN-gateway`, then access the private VM network from there.
+2. **Service access:** Explicitly expose individual services through the gateway, without making the underlying VM network directly reachable from the LAN.
 
 ![Architecture Diagram](./images/Homelab_Network.jpg)
