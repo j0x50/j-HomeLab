@@ -50,3 +50,7 @@ way to manage it. These are the tools/programs and systems I am running and have
 | **Virtualization** | QEMU/KVM, libvirt (`libvirtd`) |
 | **Linux Administration** | systemd, journalctl |
 | **Storage** | NAS with custom Web UI, terminal/CLI administration |
+
+## Network Architecture:
+
+![Architecture Diagram](./images/Homelab_Network.jpg)
