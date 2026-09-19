@@ -25,7 +25,6 @@ With this in mind, this is my take on self-hosting.
 | **GPU** | None |
 | **RAM** | HyperX 8GB DDR4 2400MHz |
 | **Storage** | WD 3TB HDD |
-| **Case** |  |
 
 > **Note:** Most of these components were simply reused from older hardware I had stored from my main PC.
 
@@ -209,3 +208,53 @@ This gives the network two distinct access mechanisms:
 2. **Service access:** Explicitly expose individual services through the gateway, without making the underlying VM network directly reachable from the LAN.
 
 ![Architecture Diagram](./images/Homelab_Network.jpg)
+
+### Firewall Policy:
+
+## Running Services:
+
+As of now there are only two virtual machines running on the hypervisor (without counting the VPN-gateway vm itself). Here's an explanation of the services that will run
+on them and potential future additions:
+
+### Currently Running:
+
+· vm2 (jVM): This VM is dedicated to running pipelines that help on some daily tasks. For example, I recently implemented a system that scrapes data from different sources
+to make a unified calendar system, since I needed to check multiple different sites to gather this information. This machines also helps synchronize all my devices to access this
+data more efficiently. Any similar pipelines that automate my daily tasks run on this pipeline.
+
+· vm3 (NAS-vm): This VM is dedicated to running my NAS ecosystem. There was the constraint of a necessary webUI so my family could use it without terminal knowledge. At first I made
+my own PHP + js custom webapp, which worked really well for a while but was not 100% reliable on all devices, so I decided to switch to a proven open source solution called "NextCloud".
+With this service, non-technical users can lean on the webUI to manage their storage while I can efficiently use the terminal to swiftly transfer data. This VM is also where the backup 
+efforts are mainly concentrated.
+
+### Future Candidates:
+
+· Self-Hosted DNS: A self hosted DNS is a good addition since it would allow for both "network-wide" (in terms of my private network, not the default LAN) setup of DoH (DNS over HTTPS) and
+local domains like "home-nas.local" to remove the need to access services via http://{VPN-gateway_IP}:{service_port}.
+
+· Monitoring system: Even a basic monitoring system would be a pretty decent addition to the project. Right now there are plenty of resources available since the hardware for the project is
+quite decent and the threat model is quite small, but in the future resource & security monitoring would likely prove useful, specially as notifications to realize potential issues soon.
+
+· Honey Pot Labs: Establishing a whole different subnet with a very strong firewall policy and VLANing (Layer 2 segmentation) would be interesting.
+
+## Backup Strategy:
+
+{WIP}
+
+## Threat Model:
+
+| Threat | Mitigation | Residual risk |
+|---|---|---|
+| Internet scanning | No direct VM exposure, WireGuard | Gateway/router still exposed |
+| Compromised LAN device | VM network has no direct LAN route | Gateway compromise could bridge networks |
+| Compromised VM | Network segmentation + firewall | Gateway remains a potential pivot |
+| Accidental deletion | Backups/snapshots | Deletion may propagate to poorly designed backups |
+| Hardware failure | Backup strategy | Single-server architecture remains a SPOF |
+| Credential compromise | SSH keys / VPN keys | Compromised credentials can bypass |
+
+From this brief analysis we can observer that the main point of failure of this architecture in terms of unauthorized entry and exfiltration of data is the VPN-gateway VM.
+To address this, a strictly designed firewall policy is essential, restricting how data can flow between the different parts of the network.
+
+Apart from that, another crucial requirement was to establish an efficient backup system to protect against accidental deletions and hardware failure.
+
+
