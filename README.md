@@ -246,7 +246,7 @@ I run my own dockerized NAS webUI implementation, and the MySQL database is pivo
 to identify which data belongs to whom and render it on the frontend. Not backing this database would not lead to a grave loss of data, but reconstruction of the NAS system in case of failure would
 be substantially harder. This is how the pipeline looks:
 
-![SQL backups diagram](./images/SQL_backups_diagrams.jpg)
+![SQL backups diagram](./images/SQL_backups_diagram.jpg)
 
 ### NAS files backup
 
