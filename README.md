@@ -238,8 +238,17 @@ quite decent and the threat model is quite small, but in the future resource & s
 · Honey Pot Labs: Establishing a whole different subnet with a very strong firewall policy and VLANing (Layer 2 segmentation) would be interesting.
 
 ## Backup Strategy:
+As of now, the only service receiving backups is the NAS, since it is the the only data I cannot afford to loose, although a broader backup strategy would be better. The current backup strategy
+is divided in two stages:
 
-{WIP}
+### NAS MySQL database backup
+I run my own dockerized NAS webUI implementation, and the MySQL database is pivotal to its functionality. The basic idea is that this database stores the user and file metadata, making it easy
+to identify which data belongs to whom and render it on the frontend. Not backing this database would not lead to a grave loss of data, but reconstruction of the NAS system in case of failure would
+be substantially harder. This is how the pipeline looks:
+
+![SQL backups diagram](./images/SQL_backups_diagrams.jpg)
+
+### NAS files backup
 
 ## Threat Model:
 
