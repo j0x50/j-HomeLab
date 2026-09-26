@@ -237,18 +237,34 @@ quite decent and the threat model is quite small, but in the future resource & s
 
 · Honey Pot Labs: Establishing a whole different subnet with a very strong firewall policy and VLANing (Layer 2 segmentation) would be interesting.
 
-## Backup Strategy:
-As of now, the only service receiving backups is the NAS, since it is the the only data I cannot afford to loose, although a broader backup strategy would be better. The current backup strategy
-is divided in two stages:
+## Backup Strategy
+At the moment, backups are focused on the NAS, as it contains the only data in my homelab that would be particularly costly to lose. A broader backup strategy would be preferable in the future, but I chose to start with the system where data loss would have the greatest impact.
 
-### NAS MySQL database backup
-I run my own dockerized NAS webUI implementation, and the MySQL database is pivotal to its functionality. The basic idea is that this database stores the user and file metadata, making it easy
-to identify which data belongs to whom and render it on the frontend. Not backing this database would not lead to a grave loss of data, but reconstruction of the NAS system in case of failure would
-be substantially harder. This is how the pipeline looks:
+The backup strategy is split into two parts: application metadata and user files. This separation allows each type of data to be backed up according to its recovery requirements.
+
+### NAS MySQL Database Backup
+The NAS runs my own Dockerized web UI, with a MySQL database acting as a central component of the application. The database contains user and file metadata, allowing the application to associate files with their owners and reconstruct the filesystem structure presented by the frontend.
+
+Losing the database would not necessarily mean losing the underlying files, but it would make recovery significantly more difficult. Reconstructing the NAS application's state manually would require rebuilding relationships between users, files, and metadata. For this reason, the database is treated as critical application state and is backed up separately. The MySQL database backup pipeline is structured as follows:
 
 ![SQL backups diagram](./images/SQL_backups_diagram.jpg)
 
-### NAS files backup
+### NAS Files Backup
+The actual NAS files are backed up using BorgBackup. Rather than maintaining independent full copies for every backup point, Borg stores data incrementally using content-defined chunking and deduplication.
+
+This is particularly useful for the NAS because the dataset is currently around 30 GB, and retaining multiple historical versions as complete copies would scale linearly with the retention period. With Borg, unchanged data is reused between backup versions, while only new or modified chunks need to consume additional storage.
+
+The result is a progressive backup history rather than a single snapshot. I can retain multiple points in time and restore the NAS files to a previous state when necessary. This provides protection not only against hardware failure, but also against accidental deletion or unwanted modifications.
+
+The approach is therefore based on two complementary goals:
+
+· Recoverability: maintain historical versions so that files can be restored to a known-good state.
+
+· Storage efficiency: use deduplication and incremental storage to make retaining multiple versions practical.
+
+This is currently a single-system backup strategy rather than a complete disaster-recovery solution. In particular, extending the backups to additional physical or off-site storage would improve resilience against failure of the NAS and its local backup destination. The NAS data backup pipeline is structured as follows:
+
+![SQL backups diagram](./images/NAS_data_backups_diagram.jpg)
 
 ## Threat Model:
 
