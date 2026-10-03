@@ -209,7 +209,42 @@ This gives the network two distinct access mechanisms:
 
 ![Architecture Diagram](./images/Homelab_Network.jpg)
 
-### Firewall Policy:
+### Firewall Policy
+
+The firewall is designed around a **default-deny policy**. The VM network (`10.0.100.0/26`) is treated as a protected network, and neither the main LAN nor WireGuard clients are given general access to it.
+
+The `VPN-gateway` is the only component connecting the three networks:
+
+- `192.168.0.0/24` — Main LAN
+- `10.0.0.0/24` — WireGuard
+- `10.0.100.0/26` — VM network
+
+Access to services hosted on the VM network is provided through explicitly configured service ports on the `VPN-gateway`. Therefore, clients are granted access to **individual services rather than to the VM network itself**.
+
+#### Network Policy
+
+| Source | Destination | Policy | Purpose |
+|---|---|---|---|
+| LAN | WireGuard | **DROP** | LAN devices have no reason to access the VPN subnet |
+| LAN | VM network | **DROP** | Prevent direct access to virtual machines |
+| LAN | Gateway service ports | **ALLOW selectively** | Expose only explicitly required services |
+| WireGuard | LAN | **DROP** | Prevent VPN clients from accessing the household LAN |
+| WireGuard | VM network | **DROP** | Prevent general access to virtual machines |
+| WireGuard | Gateway service ports | **ALLOW selectively** | Allow remote clients to access explicitly exposed services |
+| VM network | LAN | **DROP** | Prevent VMs from reaching the household LAN |
+| VM network | WireGuard | **DROP** | Prevent VMs from initiating connections into the VPN network |
+| VM network | Internet | **DROP / unavailable** | VMs have no Internet path |
+| Established/Related traffic | Corresponding connection | **ALLOW** | Permit responses to explicitly established connections |
+
+#### Service Exposure
+
+Services hosted on the VM network are exposed through the `VPN-gateway` rather than by making the VM network directly reachable.
+
+For example, if the NAS is hosted at:
+
+text
+10.0.100.3:8080
+
 
 ## Running Services:
 
