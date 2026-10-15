@@ -93,15 +93,15 @@ However, routing-based isolation and firewall-based access control serve differe
 
 ### Management Access
 
-Management traffic is intentionally performed through the `VPN-gateway`.
+WireGuard is used for management access even when the client is connected to the home LAN. Management access is intentionally centralized through the `VPN-gateway`. Regardless of whether I am connected to the home network or accessing the homelab remotely, I use the gateway's WireGuard address, `10.0.0.1`, as the entry point for administration.
 
-For local administration, I first connect to:
+For local administration, I first establish a connection with my WireGuard VPN tunnel and ssh into the gateway:
 
 ```
-192.168.0.200
+ssh 10.0.0.1
 ```
 
-using SSH. Once connected to the `VPN-gateway`, the gateway can directly access the VM network through its `10.0.100.1` interface:
+Once connected to the `VPN-gateway`, I can directly access the VM network through its `10.0.100.1` interface:
 
 ```
 VPN-gateway
@@ -133,28 +133,30 @@ As a result, SSH management follows a deliberate path:
 ```
 Local:
 
-192.168.0.100
-      │
-      ▼
-192.168.0.200
- VPN-gateway
-      │
-      ▼
-10.0.100.62
-Physical server
-
-
-Remote:
-
-WireGuard client
+10.0.0.10
+Local PC wg0
       │
       ▼
 10.0.0.1
  VPN-gateway
       │
       ▼
-10.0.100.62
-Physical server
+10.0.100.0/26
+Any IP on VMnet
+
+
+Remote:
+
+10.0.0.11
+Remote Laptop wg0
+      │
+      ▼
+10.0.0.1
+ VPN-gateway
+      │
+      ▼
+10.0.100.0/26
+Any IP on VMnet
 ```
 
 ### Service Access
@@ -240,7 +242,7 @@ IP forwarding is not used. The following table describes the **input policy of t
 
 | Source | Gateway destination | Policy |
 |---|---|---|
-| LAN | LAN `192.168.0.200` | ACCEPT — permitted services |
+| LAN | LAN `192.168.0.200` | ACCEPT — permitted services (socat) |
 | LAN | WireGuard `10.0.0.1` | DROP |
 | LAN | VMnet `10.0.100.1` | DROP |
 | VMnet | LAN `192.168.0.200` | DROP |
