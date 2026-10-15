@@ -1,0 +1,6 @@
+[Match]
+Name=vm-network
+
+[Network]
+Address=10.0.100.62/26
+ConfigureWithoutCarrier=yes

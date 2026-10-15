@@ -1,0 +1,5 @@
+[Match]
+Name=enp2s0
+
+[Network]
+Address=10.0.100.2/26

@@ -1,0 +1,13 @@
+[Unit]
+Description=Socat TCP port forward
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/socat TCP-LISTEN:80,bind=192.168.0.200,reuseaddr,fork TCP:10.0.100.3:8080
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
