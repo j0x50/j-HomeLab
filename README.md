@@ -68,7 +68,7 @@ The ISP-provided router (`Sercomm H-500s`) does not provide the subnetting and V
 The three networks are:
 
 - **`192.168.0.0/24` — Main LAN:** The network managed by the ISP router. Consumer devices such as PCs, phones, laptops, consoles, and other household devices receive addresses here.
-- **`10.0.0.0/24` — WireGuard network:** The private network used by WireGuard clients for remote access to the homelab and home network.
+- **`10.0.0.0/24` — WireGuard network:** The private network used by WireGuard clients for both remote access to the network and local administration through the encrypted tunnel.
 - **`10.0.100.0/26` — VM network:** A private network dedicated to the hypervisor and virtual machines. This network is not directly exposed to the ISP router or the main LAN.
 
 ### The VPN Gateway
@@ -77,8 +77,8 @@ The central component is the **`VPN-gateway`** VM. It has an interface on each o
 
 | Network | Gateway IP | Purpose |
 |---|---:|---|
-| Main LAN | `192.168.0.200/24` | Entry point from the physical LAN |
-| WireGuard | `10.0.0.1/24` | Entry point for remote VPN clients |
+| Main LAN | `192.168.0.200/24` | Entry point from the physical LAN facing services |
+| WireGuard | `10.0.0.1/24` | Entry point for remote VPN clients and local administration |
 | VM network | `10.0.100.1/26` | Connectivity to the virtual machines |
 
 This makes `VPN-gateway` the only component that is directly connected to all three networks.
